@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP/2 Head-of-Line Blocking Demo</title>
+    <link href="./main.css" rel="stylesheet">
+    <script defer src="./main.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                HTTP/2 HEAD-OF-LINE BLOCKING DEMO
+            </h1>
+        </div>
+
+        <div class="info-box">
+            <div>► One TCP connection carries 3 HTTP/2 streams</div>
+            <div>► TCP must deliver packets IN ORDER</div>
+            <div>► If ONE packet is lost, ALL streams are blocked!</div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">HTTP/2 STREAMS</div>
+
+            <div class="stream">
+                <div class="stream-label">Stream 1 (index.html)</div>
+                <div class="progress-bar" id="progress-1">
+                    <div class="progress-fill progress-received" id="fill-1" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-1" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-1">0%</div>
+                <div class="stream-status" id="status-1">Loading</div>
+            </div>
+
+            <div class="stream">
+                <div class="stream-label">Stream 2 (style.css)</div>
+                <div class="progress-bar" id="progress-2">
+                    <div class="progress-fill progress-received" id="fill-2" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-2" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-2">0%</div>
+                <div class="stream-status" id="status-2">Loading</div>
+            </div>
+
+            <div class="stream">
+                <div class="stream-label">Stream 3 (app.js)</div>
+                <div class="progress-bar" id="progress-3">
+                    <div class="progress-fill progress-received" id="fill-3" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-3" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-3">0%</div>
+                <div class="stream-status" id="status-3">Loading</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">TCP LAYER (Single Connection - In-Order Delivery)</div>
+            <div class="tcp-section">
+                <div class="tcp-info">Next expected sequence: <span id="next-seq"
+                        style="font-weight: bold;">SEQ=1</span></div>
+                <div class="tcp-buffer" id="tcp-buffer">
+                    <span class="tcp-empty">Buffer: [empty]</span>
+                </div>
+                <div id="tcp-gap" style="min-height: 30px;"></div>
+            </div>
+        </div>
+
+        <div class="phase-section">
+            <div class="phase-title" id="phase-title">🚀 START</div>
+            <div class="phase-message" id="phase-message">Welcome! This demo shows HTTP/2 Head-of-Line blocking.</div>
+        </div>
+
+        <div id="problem-box"></div>
+
+        <div class="button-container">
+            <button class="button" id="next-btn">Press to start the demo...</button>
+            <button class="button button-restart" id="restart-btn">Restart Demo</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color legend-received"></div>
+                <span>Received</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-pending"></div>
+                <span>Pending</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-blocked"></div>
+                <span>Blocked (HOL)</span>
+            </div>
+        </div>
+    </div>
+
+
+
+</body>
+
+</html>

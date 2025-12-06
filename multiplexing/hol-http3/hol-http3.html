@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP/3 (QUIC) - No Head-of-Line Blocking Demo</title>
+    <link href="./main.css" rel="stylesheet">
+    <script defer src="./main.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                HTTP/3 (QUIC) - NO HEAD-OF-LINE BLOCKING
+            </h1>
+            <div class="header-subtitle">See how QUIC eliminates TCP's HOL blocking problem</div>
+        </div>
+
+        <div class="info-box info-box-http3">
+            <div>► QUIC uses UDP with built-in reliability</div>
+            <div>► Each stream has INDEPENDENT ordering</div>
+            <div>► If ONE packet is lost, ONLY that stream is affected!</div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">HTTP/3 STREAMS (Independent Delivery)</div>
+
+            <div class="stream">
+                <div class="stream-label">
+                    <span class="stream-icon"></span>
+                    Stream 1 (index.html)
+                </div>
+                <div class="progress-bar" id="progress-1">
+                    <div class="progress-fill progress-received" id="fill-1" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-1" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-1">0%</div>
+                <div class="stream-status" id="status-1">Loading</div>
+            </div>
+
+            <div class="stream">
+                <div class="stream-label">
+                    <span class="stream-icon"></span>
+                    Stream 2 (style.css)
+                </div>
+                <div class="progress-bar" id="progress-2">
+                    <div class="progress-fill progress-received" id="fill-2" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-2" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-2">0%</div>
+                <div class="stream-status" id="status-2">Loading</div>
+            </div>
+
+            <div class="stream">
+                <div class="stream-label">
+                    <span class="stream-icon">⚡</span>
+                    Stream 3 (app.js)
+                </div>
+                <div class="progress-bar" id="progress-3">
+                    <div class="progress-fill progress-received" id="fill-3" style="width: 0%"></div>
+                    <div class="progress-fill" id="block-3" style="width: 0%"></div>
+                </div>
+                <div class="stream-pct" id="pct-3">0%</div>
+                <div class="stream-status" id="status-3">Loading</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">
+                QUIC TRANSPORT LAYER 
+                <span class="section-badge">Per-Stream Buffers</span>
+            </div>
+            <div class="quic-section">
+                <div class="quic-info">
+                    <span class="quic-label">Mode:</span> 
+                    <span id="next-seq" class="quic-mode">Per-Stream Ordering</span>
+                    <span class="quic-hint">(Each stream tracks its own sequence)</span>
+                </div>
+                <div class="quic-buffers" id="tcp-buffer">
+                    <div class="quic-buffer quic-stream-ok">Stream 1: [empty] (next: Seq 1)</div>
+                    <div class="quic-buffer quic-stream-ok">Stream 2: [empty] (next: Seq 1)</div>
+                    <div class="quic-buffer quic-stream-ok">Stream 3: [empty] (next: Seq 1)</div>
+                </div>
+                <div id="tcp-gap" class="quic-gaps"></div>
+            </div>
+        </div>
+
+
+        <!-- <div class="phase-section">
+            <div class="phase-title" id="phase-title">HTTP/3 + QUIC Demo</div>
+            <div class="phase-message" id="phase-message">Welcome! This demo shows how HTTP/3 (QUIC) ELIMINATES Head-of-Line blocking.</div>
+        </div> -->
+
+        <div id="problem-box"></div>
+
+        <div class="button-container">
+            <button class="button button-primary" id="next-btn">Press to start the demo...</button>
+            <button class="button button-restart" id="restart-btn">Restart Demo</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color legend-received"></div>
+                <span>Received & Delivered</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-pending"></div>
+                <span>Pending</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-blocked"></div>
+                <span>Stream Blocked</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-independent"></div>
+                <span>Independent (Unaffected)</span>
+            </div>
+        </div>
+
+    </div>
+</body>
+
+</html>

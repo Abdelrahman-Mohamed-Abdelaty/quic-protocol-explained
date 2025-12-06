@@ -1,0 +1,8 @@
+{
+  "gridSize": 8,
+  "tileWidth": 100,
+  "tileHeight": 100,
+  "totalWidth": 800,
+  "totalHeight": 800,
+  "totalTiles": 64
+}

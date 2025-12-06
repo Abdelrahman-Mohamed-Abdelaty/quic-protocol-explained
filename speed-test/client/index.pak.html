@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocol Speed Comparison: QUIC vs HTTP/2 vs HTTP/1.1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        button.start {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+        }
+
+        button.reset {
+            background: linear-gradient(135deg, #e17055 0%, #d63031 100%);
+            color: white;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1200px) {
+            .comparison-container {
+                grid-template-columns: 1fr;
+                max-width: 500px;
+            }
+        }
+
+        .protocol-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .protocol-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .protocol-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .protocol-name.http1 { color: #e17055; }
+        .protocol-name.http2 { color: #fdcb6e; }
+        .protocol-name.quic { color: #00b894; }
+
+        .stats {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .stats span {
+            display: block;
+            margin: 3px 0;
+        }
+
+        .time {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #74b9ff;
+        }
+
+        .image-grid {
+            display: grid;
+            gap: 1px;
+            background: #333;
+            border-radius: 8px;
+            overflow: hidden;
+            aspect-ratio: 1;
+        }
+
+        .tile {
+            background: #1a1a2e;
+            aspect-ratio: 1;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        .tile.loaded {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 3px;
+            transition: width 0.1s ease;
+        }
+
+        .progress-fill.http1 { background: linear-gradient(90deg, #e17055, #d63031); }
+        .progress-fill.http2 { background: linear-gradient(90deg, #fdcb6e, #f39c12); }
+        .progress-fill.quic { background: linear-gradient(90deg, #00b894, #00cec9); }
+
+        .status {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .status.complete {
+            color: #00b894;
+            font-weight: bold;
+        }
+
+        .status.loading {
+            color: #74b9ff;
+        }
+
+        .legend {
+            max-width: 1400px;
+            margin: 30px auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+
+        .legend h3 {
+            margin-bottom: 15px;
+            color: #74b9ff;
+        }
+
+        .legend ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 10px;
+        }
+
+        .legend li {
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        .ranking {
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .ranking.visible {
+            display: block;
+        }
+
+        .ranking h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .rank {
+            font-size: 2rem;
+            margin-right: 15px;
+            width: 50px;
+            text-align: center;
+        }
+
+        .ranking-info {
+            flex: 1;
+        }
+
+        .ranking-protocol {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .ranking-time {
+            color: #74b9ff;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Protocol Speed Comparison</h1>
+    <p class="subtitle">Watch how QUIC, HTTP/2, and HTTP/1.1 load the same image split into tiles</p>
+
+    <div class="controls">
+        <button class="start" id="startBtn" onclick="startDemo()">▶ Start Demo</button>
+        <button class="reset" onclick="resetDemo()">↺ Reset</button>
+    </div>
+
+    <div class="comparison-container">
+        <!-- HTTP/1.1 -->
+        <div class="protocol-section">
+            <div class="protocol-header">
+                <span class="protocol-name http1">HTTP/1.1</span>
+                <div class="stats">
+                    <span>Loaded: <span id="http1-loaded">0</span>/<span id="http1-total">0</span></span>
+                    <span class="time" id="http1-time">0.00s</span>
+                </div>
+            </div>
+            <div class="image-grid" id="grid-http1"></div>
+            <div class="progress-bar">
+                <div class="progress-fill http1" id="progress-http1"></div>
+            </div>
+            <div class="status" id="status-http1">Waiting...</div>
+        </div>
+
+        <!-- HTTP/2 -->
+        <div class="protocol-section">
+            <div class="protocol-header">
+                <span class="protocol-name http2">HTTP/2</span>
+                <div class="stats">
+                    <span>Loaded: <span id="http2-loaded">0</span>/<span id="http2-total">0</span></span>
+                    <span class="time" id="http2-time">0.00s</span>
+                </div>
+            </div>
+            <div class="image-grid" id="grid-http2"></div>
+            <div class="progress-bar">
+                <div class="progress-fill http2" id="progress-http2"></div>
+            </div>
+            <div class="status" id="status-http2">Waiting...</div>
+        </div>
+
+        <!-- QUIC/HTTP/3 -->
+        <div class="protocol-section">
+            <div class="protocol-header">
+                <span class="protocol-name quic">QUIC / HTTP/3</span>
+                <div class="stats">
+                    <span>Loaded: <span id="quic-loaded">0</span>/<span id="quic-total">0</span></span>
+                    <span class="time" id="quic-time">0.00s</span>
+                </div>
+            </div>
+            <div class="image-grid" id="grid-quic"></div>
+            <div class="progress-bar">
+                <div class="progress-fill quic" id="progress-quic"></div>
+            </div>
+            <div class="status" id="status-quic">Waiting...</div>
+        </div>
+    </div>
+
+    <!-- Ranking Results -->
+    <div class="ranking" id="ranking">
+        <h3>🏆 Race Results</h3>
+        <div id="ranking-content"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <h3>📖 Why the Speed Difference?</h3>
+        <ul>
+            <li>
+                <strong style="color: #e17055;">HTTP/1.1:</strong> 
+                Limited to ~6 concurrent connections per domain. Requests are queued and wait for responses (Head-of-Line blocking).
+            </li>
+            <li>
+                <strong style="color: #fdcb6e;">HTTP/2:</strong> 
+                Multiplexes multiple requests over a single TCP connection. Much faster, but TCP-level HOL blocking can still occur.
+            </li>
+            <li>
+                <strong style="color: #00b894;">QUIC/HTTP/3:</strong> 
+                Built on UDP with independent streams. Zero round-trip connection setup. No HOL blocking. Fastest protocol!
+            </li>
+        </ul>
+    </div>
+
+    <script>
+        // Server configuration
+        const SERVERS = {
+            http1: 'http://localhost:3001',
+            http2: 'https://localhost:3002',
+            quic: 'https://localhost:3003'
+        };
+
+        // State
+        let manifest = null;
+        let isRunning = false;
+
+        // Protocol loader class
+        class ProtocolLoader {
+            constructor(name, baseUrl) {
+                this.name = name;
+                this.baseUrl = baseUrl;
+                this.loaded = 0;
+                this.total = 0;
+                this.startTime = null;
+                this.endTime = null;
+                this.timerInterval = null;
+            }
+
+            getElement(id) {
+                return document.getElementById(`${this.name}-${id}`) || 
+                       document.getElementById(`${id}-${this.name}`);
+            }
+
+            init(gridSize) {
+                this.total = gridSize * gridSize;
+                this.loaded = 0;
+                this.startTime = null;
+                this.endTime = null;
+
+                // Update totals
+                document.getElementById(`${this.name}-total`).textContent = this.total;
+                document.getElementById(`${this.name}-loaded`).textContent = '0';
+                document.getElementById(`${this.name}-time`).textContent = '0.00s';
+                document.getElementById(`progress-${this.name}`).style.width = '0%';
+                document.getElementById(`status-${this.name}`).textContent = 'Waiting...';
+                document.getElementById(`status-${this.name}`).className = 'status';
+
+                // Create grid
+                const grid = document.getElementById(`grid-${this.name}`);
+                grid.innerHTML = '';
+                grid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+
+                for (let row = 0; row < gridSize; row++) {
+                    for (let col = 0; col < gridSize; col++) {
+                        const tile = document.createElement('div');
+                        tile.className = 'tile';
+                        tile.id = `${this.name}-tile-${row}-${col}`;
+                        tile.innerHTML = '<img alt="">';
+                        grid.appendChild(tile);
+                    }
+                }
+            }
+
+            updateProgress() {
+                const percent = (this.loaded / this.total) * 100;
+                document.getElementById(`progress-${this.name}`).style.width = `${percent}%`;
+                document.getElementById(`${this.name}-loaded`).textContent = this.loaded;
+            }
+
+            updateTimer() {
+                if (this.startTime) {
+                    const elapsed = ((this.endTime || Date.now()) - this.startTime) / 1000;
+                    document.getElementById(`${this.name}-time`).textContent = `${elapsed.toFixed(2)}s`;
+                }
+            }
+
+            async loadTile(row, col) {
+                const tile = document.getElementById(`${this.name}-tile-${row}-${col}`);
+                const img = tile.querySelector('img');
+
+                return new Promise((resolve) => {
+                    img.onload = () => {
+                        tile.classList.add('loaded');
+                        this.loaded++;
+                        this.updateProgress();
+
+                        if (this.loaded === this.total) {
+                            this.endTime = Date.now();
+                            clearInterval(this.timerInterval);
+                            this.updateTimer();
+                            const status = document.getElementById(`status-${this.name}`);
+                            status.textContent = '✓ Complete!';
+                            status.className = 'status complete';
+                        }
+                        resolve();
+                    };
+
+                    img.onerror = () => {
+                        console.error(`Failed: ${this.name} tile ${row},${col}`);
+                        this.loaded++;
+                        this.updateProgress();
+                        resolve();
+                    };
+
+                    // Cache buster to prevent browser caching
+                    const cacheBuster = Date.now() + Math.random();
+                    img.src = `${this.baseUrl}/tile/${row}/${col}?cb=${cacheBuster}`;
+                });
+            }
+
+            async start(gridSize) {
+                this.startTime = Date.now();
+                
+                const status = document.getElementById(`status-${this.name}`);
+                status.textContent = 'Loading...';
+                status.className = 'status loading';
+
+                // Timer update interval
+                this.timerInterval = setInterval(() => this.updateTimer(), 50);
+
+                // Create all requests
+                const requests = [];
+                for (let row = 0; row < gridSize; row++) {
+                    for (let col = 0; col < gridSize; col++) {
+                        requests.push(this.loadTile(row, col));
+                    }
+                }
+
+                // Fire all requests at once
+                await Promise.all(requests);
+
+                return {
+                    name: this.name,
+                    time: (this.endTime - this.startTime) / 1000
+                };
+            }
+
+            reset() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+            }
+        }
+
+        // Create loaders for each protocol
+        const loaders = {
+            http1: new ProtocolLoader('http1', SERVERS.http1),
+            http2: new ProtocolLoader('http2', SERVERS.http2),
+            quic: new ProtocolLoader('quic', SERVERS.quic)
+        };
+
+        // Fetch manifest
+        async function fetchManifest() {
+            try {
+                const response = await fetch(`${SERVERS.http1}/manifest.json`);
+                manifest = await response.json();
+                console.log('Manifest loaded:', manifest);
+                return manifest;
+            } catch (error) {
+                console.error('Failed to fetch manifest:', error);
+                alert('Failed to connect to server!\n\nMake sure to:\n1. Run "npm run split" first\n2. Run "npm start" to start servers');
+                return null;
+            }
+        }
+
+        // Initialize all grids
+        async function initGrids() {
+            if (!manifest) {
+                manifest = await fetchManifest();
+            }
+            if (manifest) {
+                Object.values(loaders).forEach(loader => {
+                    loader.init(manifest.gridSize);
+                });
+            }
+        }
+
+        // Start demo
+        async function startDemo() {
+            if (isRunning) return;
+            
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            isRunning = true;
+
+            // Hide ranking
+            document.getElementById('ranking').classList.remove('visible');
+
+            // Initialize
+            if (!manifest) {
+                await initGrids();
+            }
+
+            if (!manifest) {
+                startBtn.disabled = false;
+                isRunning = false;
+                return;
+            }
+
+            // Reset loaders
+            Object.values(loaders).forEach(loader => {
+                loader.reset();
+                loader.init(manifest.gridSize);
+            });
+
+            // Start all protocols simultaneously
+            const results = await Promise.all([
+                loaders.http1.start(manifest.gridSize),
+                loaders.http2.start(manifest.gridSize),
+                loaders.quic.start(manifest.gridSize)
+            ]);
+
+            // Show ranking
+            showRanking(results);
+
+            startBtn.disabled = false;
+            isRunning = false;
+        }
+
+        // Show ranking results
+        function showRanking(results) {
+            const sorted = results.sort((a, b) => a.time - b.time);
+            
+            const protocolNames = {
+                http1: 'HTTP/1.1',
+                http2: 'HTTP/2',
+                quic: 'QUIC/HTTP/3'
+            };
+
+            const colors = {
+                http1: '#e17055',
+                http2: '#fdcb6e',
+                quic: '#00b894'
+            };
+
+            const medals = ['🥇', '🥈', '🥉'];
+
+            let html = '';
+            sorted.forEach((result, index) => {
+                html += `
+                    <div class="ranking-item">
+                        <span class="rank">${medals[index]}</span>
+                        <div class="ranking-info">
+                            <div class="ranking-protocol" style="color: ${colors[result.name]}">
+                                ${protocolNames[result.name]}
+                            </div>
+                        </div>
+                        <div class="ranking-time">${result.time.toFixed(2)}s</div>
+                    </div>
+                `;
+            });
+
+            // Speed comparison
+            const fastest = sorted[0];
+            const slowest = sorted[sorted.length - 1];
+            const speedup = ((slowest.time - fastest.time) / slowest.time * 100).toFixed(0);
+
+            html += `
+                <div style="text-align: center; margin-top: 20px; padding: 15px; background: rgba(0,184,148,0.2); border-radius: 10px;">
+                    <strong style="color: #00b894;">
+                        ${protocolNames[fastest.name]} was ${speedup}% faster than ${protocolNames[slowest.name]}!
+                    </strong>
+                </div>
+            `;
+
+            document.getElementById('ranking-content').innerHTML = html;
+            document.getElementById('ranking').classList.add('visible');
+        }
+
+        // Reset demo
+        function resetDemo() {
+            if (isRunning) return;
+
+            Object.values(loaders).forEach(loader => loader.reset());
+            document.getElementById('ranking').classList.remove('visible');
+            
+            if (manifest) {
+                initGrids();
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', initGrids);
+    </script>
+</body>
+</html>
